@@ -154,5 +154,45 @@
         "name": "Jon's Key",
         "type": "toggle",
         "img": "/images/items/jons_key.png"
+    },
+    {
+        "name": "Rope",
+        "type": "toggle",
+        "img": "/images/items/rope.png"
+    },
+    {
+        "name": "Aqualin",
+        "type": "toggle",
+        "img": "/images/items/aqualin.png"
+    },
+    {
+        "name": "Misteria",
+        "type": "toggle",
+        "img": "/images/items/misteria.png"
+    },
+    {
+        "name": "Manual",
+        "type": "toggle",
+        "img": "/images/items/manual.png"
+    },
+    {
+        "name": "Well H2O",
+        "type": "toggle",
+        "img": "/images/items/well_h2o.png"
+    },
+    {
+        "name": "Red Eye",
+        "type": "toggle",
+        "img": "/images/items/red_eye.png"
+    },
+    {
+        "name": "Blue Eye",
+        "type": "toggle",
+        "img": "/images/items/blue_eye.png"
+    },
+    {
+        "name": "Green Eye",
+        "type": "toggle",
+        "img": "/images/items/green_eye.png"
     }
 ]
