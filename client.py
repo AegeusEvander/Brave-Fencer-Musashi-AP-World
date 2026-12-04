@@ -275,11 +275,47 @@ def cmd_teleport(self: "BizHawkClientCommandProcessor", id:str = "") -> None:
         logger.warning("room id not found")
         return None
 
-    if(client.target_location != client.old_location):
-        Utils.async_start(bizhawk.write(
-                ctx.bizhawk_ctx,
-                [(0x0b99de + (client.jp_version * -0xea0), [0x7], MAIN_RAM)]
-            ))
+    if(client.target_location != client.old_location and client.old_location in bfm_portals):
+        if(client.old_location == 0x300a):
+            Utils.async_start(bizhawk.write(
+                    ctx.bizhawk_ctx,
+                    [(0x0b99de + (client.jp_version * -0xea0), [0x7], MAIN_RAM)] #opens debug menu
+                ))
+        else:
+            mem = 0x0
+            if(client.target_location in [0x1011, 0x1053, 0x1078, 0x1095] and client.old_location in [0x1010, 0x1052, 0x1077, 0x1094]):
+                pass
+                #for connection in bfm_portals[client.old_location].connections:
+                #    if connection.memory > 0 and connection.door_name == "Village Ramp":
+                #        mem = connection.memory
+                #        break
+            #elif(client.old_location in [0x1011, 0x1053, 0x1078, 0x1095] and client.target_location in [0x1010, 0x1052, 0x1077, 0x1094]):
+            #    for connection in bfm_portals[client.old_location].connections:
+            #        if connection.memory > 0 and connection.door_name == "Upper Village Ramp":
+            #            mem = connection.memory
+            #            break
+            elif(client.old_location in [0x1011, 0x1053, 0x1078, 0x1095] and client.target_location in [0x1011, 0x1053, 0x1078, 0x1095]):
+                pass
+            elif(client.target_location in [0x1010, 0x1052, 0x1077, 0x1094]):
+                pass
+            else:
+                for connection in bfm_portals[client.old_location].connections:
+                    if connection.memory > 0:
+                        mem = connection.memory + (client.jp_version * bfm_portals[client.old_location].jp_offset)
+                        break
+            if(mem != 0x0):
+                #logger.warning("temp tar %s",hex(0x075010 + (client.jp_version * -0xea0)))
+                #logger.warning("door mem %s",hex(mem))
+                mem_bytes = (mem +0x80000000).to_bytes(4,'little')
+                target_bytes = client.target_location.to_bytes(4,'little')
+                Utils.async_start(bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [(0x075010 + (client.jp_version * -0xea0), mem_bytes, MAIN_RAM),
+                        (mem, target_bytes, MAIN_RAM)]
+                        #[(0x0b99de + (client.jp_version * -0xea0), [0x7], MAIN_RAM)] #opens debug menu
+                    ))
+                #this breaks 0x300a
+        client.old_location = 0x3007
     else:
         logger.warning("currently at %s", hex(client.old_location))
 
@@ -363,6 +399,7 @@ class BFMClient(BizHawkClient):
     toy_dialog: List[bytearray] = [bytearray()] * 30 
     tech_dialog: List[bytearray] = [bytearray()] * 7 
     core_dialog: List[bytearray] = [bytearray()] * 4 
+    musashi_bincho = False
     found_wind_scroll = False
     progression_state = 0
     received_count = 0
@@ -434,12 +471,14 @@ class BFMClient(BizHawkClient):
     short_trap_timer = 0
     update_auto_tabbing = True
     target_location = 0x1010
+    teleport_counter = 10
     #time_available = [0x200] + ([0x0] * 6)
     time_available = [0x0] * 7
     number_of_time_slots_unlocked = 168
     er_pairings: Dict[str,str] = {}
     entrances_traveled: int = 0
     updated_entrances_traveled = False
+    held_assimilation = 0
     Commands_Dict = {
         "death_link": "cmd_deathlink",
         "trap_link": "cmd_trap_link",
@@ -583,7 +622,7 @@ class BFMClient(BizHawkClient):
                 (0x0b99de + (self.jp_version * -0xea0), 1, MAIN_RAM), #is in main menu
                 (0x0ae671 + (self.jp_version * -0xea0), 9, MAIN_RAM), #bincho sanity
                 (0x0ae650 + (self.jp_version * -0xea0), 2, MAIN_RAM), #minku sanity
-                (0x0ae651 + (self.jp_version * -0xea0), 5, MAIN_RAM), #chest sanity
+                (0x0ae651 + (self.jp_version * -0xea0), 8, MAIN_RAM), #chest sanity
                 (0x0ba21b + (self.jp_version * -0xea0), 43, MAIN_RAM),#toy sanity
             ] + tech_check_locations[self.jp_version] + level_memory_ids[self.jp_version] + quest_item_locations[self.jp_version] +
             [
@@ -597,7 +636,9 @@ class BFMClient(BizHawkClient):
                 (0x078eba + (self.jp_version * -0xea0), 1, MAIN_RAM), #32 day of the week
                 (0x078e50 + (self.jp_version * -0xea0), 3, MAIN_RAM), #33 loading location and door
                 (0x0ba1c0 + (self.jp_version * -0xea0), 2, MAIN_RAM), #34 Steamwood Time End
-                (0x0ba1ca + (self.jp_version * -0xea0), 2, MAIN_RAM)] #35 Aqualin minigame Time End
+                (0x0ba1ca + (self.jp_version * -0xea0), 2, MAIN_RAM), #35 Aqualin minigame Time End
+                (0x0ba1c2 + (self.jp_version * -0xea0), 2, MAIN_RAM), #36 Leno rescue state
+                (0x078dc2 + (self.jp_version * -0xea0), 2, MAIN_RAM)] #37 controller buttons pressed
             ))
             if check_game_state != game_state[0]:
                 if(game_state[0][0] in [7,8]): #in debug menu
@@ -704,9 +745,25 @@ class BFMClient(BizHawkClient):
                                 if(connection_info[2] == 0x6):
                                     if(0x492 in self.completed_progression or not 0x047e in self.completed_progression or game_state[17][6] & 0b1000 != 0b1000):
                                         connection_info[2] = 0x5
+                                        #logger.info("not doing squish ant yet %s : %s", hex(dest), connection_info)
+                            if(connection.door_name == "Village Climb Down Well Rope"):
+                                if((ctx.slot_data["quest_item_sanity"] == True and not item_name_to_id["Rope"] in received_list) or (ctx.slot_data["quest_item_sanity"] == False and game_state[20][0] & 0b10000000 != 0b10000000)):
+                                    #connection_info = [0x11, 0x10, 0x1, 0x0]
+                                    #dest = 0x1011
+                                    connection_info = bfm_portals_connection_info[self.er_pairings[connection.short_name[:2]+"3"]].copy()
+                                    dest = int.from_bytes(connection_info[:2], "little")
                             #logger.info("connection_info : %s", connection_info)
                             #logger.info("dest : %s : %s", hex(dest), bfm_portals[dest].region)
-                            fix_town_id = fix_town_id + [(connection.memory + (self.jp_version * connection_data.jp_offset), connection_info, MAIN_RAM)]
+                            extra_offset = 0
+                            if(connection.short_name == "1a1"):
+                                extra_offset = -0xcc8
+                            elif(connection.short_name == "5b1"):
+                                extra_offset = -0xa60
+                            elif(connection.short_name == "801"):
+                                extra_offset = -0xbd8
+                            elif(connection.short_name == "9d1"):
+                                extra_offset = -0xce0
+                            fix_town_id = fix_town_id + [(connection.memory + (self.jp_version * (connection_data.jp_offset + extra_offset)), connection_info, MAIN_RAM)]
                         if(dest in bfm_portals):
                             calc_progression, hint_text = calc_progression_state(ctx, dest, self.progression_state, game_state, self.completed_progression, received_list, self.time_available)
                             if(curr_location in [0x3069, 0x3075] or connection_data.is_cutscene == True): #Chapter 4 town on fire, queen ant, thirstquencher cutscenes
@@ -746,10 +803,13 @@ class BFMClient(BizHawkClient):
                                     dest = 0x1077
                                 else:
                                     dest = 0x1094
+                                if(0xa in [calc_progression, self.progression_state] and 0x14 in self.completed_progression and (game_state[17][16] & 0b1000 != 0b1000) and game_state[36][0] != 11):
+                                    fix_town_id = fix_town_id + [(0x0ba1c2 + (self.jp_version * -0xea0), [0x65,0x30], MAIN_RAM)]
                                 if(calc_progression == 0x1d1 or (dest == 0x1052 and game_state[18][1] == 0x31 and game_state[18][0] == 0x43)):
                                     fix_town_id = fix_town_id + [(connection.memory + 2 + (self.jp_version * connection_data.jp_offset), [0x0f,0x00], MAIN_RAM)]
                             if(dest in [0x1011, 0x1053, 0x1078, 0x1095]): #upper town
-                                if(connection_info[2:3] != [6]): #squish ant
+                                #logger.info("checking if connection info is not 5/6 %s : %s", hex(dest), connection_info[2:3])
+                                if(not connection_info[2:3] in [[5],[6]]): #squish ant
                                     if(calc_progression == 0):
                                         if(self.progression_state < 0xc8):
                                             dest = 0x1011
@@ -767,15 +827,17 @@ class BFMClient(BizHawkClient):
                                         dest = 0x1078
                                     else:
                                         dest = 0x1095
-                                else:
+                                elif(connection_info[2:3] == [6]): #squish ant
                                     calc_progression = 0x0488 # "hop on gondola to squish ant",
+                                #else:
+                                #    logger.info("should be dest 1095 : %s", dest)
                                     #logger.info("calc_progression : %s", calc_progression)
                             if(dest == 0x3034 and curr_location in [0x201a, 0x205b, 0x2080, 0x209d] and not (game_state[17][14] & 0b100000 == 0b100000 or game_state[17][14] & 0b1000000 == 0b1000000)): #basement lobby
                                 dest = 0x3000
                             if(dest == 0x3043 and curr_location in [0x1010, 0x1052, 0x1077, 0x1094]):#town to Mine
                                 if(ctx.slot_data["quest_item_sanity"] == True and not item_name_to_id["Key"] in received_list):
                                     dest = 0x3000
-                            if(dest == 0x304e and curr_location in [0x1010, 0x1052, 0x1077, 0x1094]):#town to Well
+                            if(dest == 0x304e and curr_location in [0x1010, 0x1052, 0x1077, 0x1094] and len(self.er_pairings) == 0 ):#town to Well
                                 if((ctx.slot_data["quest_item_sanity"] == True and not item_name_to_id["Rope"] in received_list) or (ctx.slot_data["quest_item_sanity"] == False and game_state[20][0] & 0b10000000 != 0b10000000)):#or game_state[17][6] & 0b1 == 0b1
                                     dest = 0x3000
                                     fix_town_id = fix_town_id + [(connection.memory + 0x2 + (self.jp_version * connection_data.jp_offset), [0], MAIN_RAM)] #change door
@@ -783,8 +845,8 @@ class BFMClient(BizHawkClient):
                             #    dest = 0x2056
                             #if(dest in [0x207c, 0x2099] and self.num_bosses_killed <2): #grocery chapter 4, 5/6
                             #    dest = 0x2057
-                            if(dest == 0x305c and len(connection_info) > 2 and calc_progression == 0x2f0): #yet to talk to gingerelle
-                                if(connection_info[2] in [3,4,5]): #balcony level
+                            if(dest == 0x305c and calc_progression <= 0x2f0): #yet to talk to gingerelle
+                                if(connection_info[2:3] in [[3],[4],[5]]): #balcony level
                                     calc_progression = 0x02f8
                             if(dest in [0x2080, 0x209d] and not (game_state[17][14] & 0b100000 == 0b100000 or game_state[17][14] & 0b1000000 == 0b1000000)): #restaurant chapter 4, 5/6
                                 dest = 0x201a
@@ -945,6 +1007,7 @@ class BFMClient(BizHawkClient):
             if(ctx.slot_data["core_sanity"] == True):
                 new_core_checks: List[bool] = [val & 0b10000000 == 0b10000000 for val in save_data] 
             else:
+                self.core_checks = [val & 0b10000000 == 0b10000000 for val in save_data] 
                 new_core_checks = self.core_checks
             new_num_bosses_killed = sum(val & 0b10000000 == 0b10000000 for val in save_data)
             if(new_num_bosses_killed != self.num_bosses_killed):
@@ -994,7 +1057,7 @@ class BFMClient(BizHawkClient):
                     if(well_H20 in game_state[19]):
                         #logger.info("well water found")
                         new_quest_item_checks[0] = True
-                        if(not item_name_to_id["Well H20"] in received_list):
+                        if(not item_name_to_id["Well H2O"] in received_list):
                             new_inventory: List[int] = [val * (well_H20 != val) for val in game_state[19]] 
                             #new_inventory: List[int] = [val for val in save_data[19]] 
                             await bizhawk.write(
@@ -1030,7 +1093,7 @@ class BFMClient(BizHawkClient):
                 #Rope
                 new_quest_item_checks[13] = game_state[20][0] & 0b10000000 == 0b10000000 and curr_location == 0x1052 and self.level_transition != 1
                 #Angel Statue
-                new_quest_item_checks[14] = int.from_bytes(game_state[18], byteorder='little') == 0x1052
+                new_quest_item_checks[14] = int.from_bytes(game_state[18], byteorder='little') == 0x1052 and curr_location == 0x1052 and self.level_transition != 1
                 #Pie
                 new_quest_item_checks[15] = self.progression_state == 0x280
                 #Gondola Gizmo
@@ -1056,9 +1119,10 @@ class BFMClient(BizHawkClient):
             else:
                 new_quest_item_checks = self.quest_item_checks
 
+            self.musashi_bincho = game_state[17][23] & 0b10000 == 0b10000
             if(ctx.slot_data["bp_sanity"] == True):
                 save_data: bytes = bytes([save_data_toys[11], save_data_toys[17], save_data_toys[23], save_data_toys[29], save_data_toys[35]])
-                new_bp_checks = new_bincho_checks + [val & 0b10000000 == 0b10000000 for val in save_data] + [game_state[17][23] & 0b10000 == 0b10000]
+                new_bp_checks = new_bincho_checks + [val & 0b10000000 == 0b10000000 for val in save_data] + [self.musashi_bincho]
             else:
                 new_bp_checks = self.bp_checks
 
@@ -1290,7 +1354,7 @@ class BFMClient(BizHawkClient):
             if(new_quest_item_checks != self.quest_item_checks):
                 for i in range(len(new_quest_item_checks)):
                     if(new_quest_item_checks[i]):
-                        locations_to_send_to_server.append(standard_location_name_to_id["Well H20 - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
+                        locations_to_send_to_server.append(standard_location_name_to_id["Well H2O - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
 
             if(new_bp_checks != self.bp_checks):
                 for i in range(len(new_bp_checks)):
@@ -1458,6 +1522,7 @@ class BFMClient(BizHawkClient):
                                     self.bakery_inventory_expansion.append(item_id)
                                     if(self.message_level > 0):
                                         logger.info("%s added to Bakery",item_id_to_name[item_id])
+                            """
                             if(item_name_to_id["Key"] == item_id or ctx.slot_data["quest_item_sanity"] == False):
                                 if(item_name_to_id["Water Boss Core"] in received_list or (ctx.slot_data["core_sanity"] == False and save_data_toys[17] & 0b10000000 == 0b10000000)):
                                     if(self.message_level > 0):
@@ -1472,7 +1537,7 @@ class BFMClient(BizHawkClient):
                                     await bizhawk.write(
                                         ctx.bizhawk_ctx,
                                         [(0x0ae659 + (self.jp_version * -0xea0), [core_data], MAIN_RAM)]
-                                    )
+                                    )"""
                         elif(item_id == 0x78):
                             curr_money_bytes: bytes = (await bizhawk.read(
                                 ctx.bizhawk_ctx,
@@ -1505,10 +1570,11 @@ class BFMClient(BizHawkClient):
                         elif(item_id == 0x79):
                             if(self.message_level > 0):
                                 logger.info("Returning Lumina")
-                            save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
-                                0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
-                            )]))[0]
-                            lumina_state = int.from_bytes(save_data, byteorder='little')
+                            #save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
+                            #    0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
+                            #)]))[0]
+                            #lumina_state = int.from_bytes(save_data, byteorder='little')
+                            lumina_state = game_state[3][7]
                             lumina_state = lumina_state | 0b1
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
@@ -1574,11 +1640,12 @@ class BFMClient(BizHawkClient):
                                     [(0x0ae659 + (self.jp_version * -0xea0), [tech_data], MAIN_RAM)]
                                 )
                             else:
-                                save_data: bytes = (await bizhawk.read(
-                                    ctx.bizhawk_ctx,
-                                    [(0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM)]
-                                ))[0]
-                                tech_data = save_data[0] | (0b1 << (item_id - 0x80 + (item_id > 0x83)))
+                                #save_data: bytes = (await bizhawk.read(
+                                #    ctx.bizhawk_ctx,
+                                #    [(0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM)]
+                                #))[0]
+                                #tech_data = save_data[0] | (0b1 << (item_id - 0x80 + (item_id > 0x83)))
+                                tech_data = game_state[3][7] | (0b1 << (item_id - 0x80 + (item_id > 0x83)))
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
                                     [(0x0ae658 + (self.jp_version * -0xea0), [tech_data], MAIN_RAM)]
@@ -1609,23 +1676,23 @@ class BFMClient(BizHawkClient):
                                     [(0x0ae64b + (self.jp_version * -0xea0), [scroll_data], MAIN_RAM)]
                                 )
                         elif(item_id > 0x289 and item_id < 0x28e): #boss cores
-                            if(item_name_to_id["Water Boss Core"] == item_id and not item_name_to_id["Key"] in received_list and ctx.slot_data["quest_item_sanity"] == True):
-                                if(self.message_level > 0):
-                                    logger.info("witholding water boss core until Key is found to prevent softlocks")
-                            else:
-                                if(self.message_level > 0):
-                                    logger.info("adding %s",item_id_to_name[item_id])
-                                i = item_id - 0x28a + 2
-                                save_data: bytes = (await bizhawk.read(
-                                    ctx.bizhawk_ctx,
-                                    [(0x0ae659 + (self.jp_version * -0xea0), 1, MAIN_RAM)]
-                                ))[0]
-                                
-                                core_data = save_data[0] | (0b1 << i)
-                                await bizhawk.write(
-                                    ctx.bizhawk_ctx,
-                                    [(0x0ae659 + (self.jp_version * -0xea0), [core_data], MAIN_RAM)]
-                                )
+                            #if(item_name_to_id["Water Boss Core"] == item_id and not item_name_to_id["Key"] in received_list and ctx.slot_data["quest_item_sanity"] == True):
+                            #    if(self.message_level > 0):
+                            #        logger.info("witholding water boss core until Key is found to prevent softlocks")
+                            #else:
+                            if(self.message_level > 0):
+                                logger.info("adding %s",item_id_to_name[item_id])
+                            i = item_id - 0x28a + 2
+                            save_data: bytes = (await bizhawk.read(
+                                ctx.bizhawk_ctx,
+                                [(0x0ae659 + (self.jp_version * -0xea0), 1, MAIN_RAM)]
+                            ))[0]
+                            
+                            core_data = save_data[0] | (0b1 << i)
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                [(0x0ae659 + (self.jp_version * -0xea0), [core_data], MAIN_RAM)]
+                            )
                         elif(item_id == 0x401): #body stat up
                             new_stat_value = 40
                             stat_up_found = 0
@@ -1726,9 +1793,9 @@ class BFMClient(BizHawkClient):
                             await self.update_max_bp(ctx, self.received_count+1)
                             if(self.message_level > 0):
                                 logger.info("BP Up Found")
-                        elif(item_id == 0x500): #Well H20
+                        elif(item_id == 0x500): #Well H2O
                             if(self.message_level > 0):
-                                logger.info("Well H20 returned to well")
+                                logger.info("Well H2O returned to well")
                         elif(item_id == 0x501): #Log
                             log_ids = [0x4e, 0x50, 0x51, 0x52]
                             log_ids = log_ids[:received_list.count(item_name_to_id["Log"])]
@@ -1891,6 +1958,12 @@ class BFMClient(BizHawkClient):
                 self.hair_transition[1] = (1 << 15) + ((math.floor((blue_5bit * 2 + blue_5bit_skin * 2)/4) & 0b11111) << 10) + ((math.floor((green_5bit * 2 + green_5bit_skin * 2)/4) & 0b11111) << 5) + (math.floor((red_5bit * 2 + red_5bit_skin * 2)/4) & 0b11111) #1bbbbbgggggrrrrr
                 self.hair_transition[2] = (1 << 15) + ((math.floor((blue_5bit + blue_5bit_skin * 3)/4) & 0b11111) << 10) + ((math.floor((green_5bit + green_5bit_skin * 3)/4) & 0b11111) << 5) + (math.floor((red_5bit + red_5bit_skin * 3)/4) & 0b11111) #1bbbbbgggggrrrrr
                 #self.hair_transition [0] = 
+                if(ctx.slot_data["starting_location"] == 2):
+                    if_successful = await bizhawk.guarded_write(
+                        ctx.bizhawk_ctx,
+                        [(0x0ba1f3 + (self.jp_version * -0xea0), [0x1,0x1,0x1,0x1,0x1], MAIN_RAM)],
+                        [(0x0ba1f3 + (self.jp_version * -0xea0), [0x0], MAIN_RAM)]
+                    )
                 if("message_level" in ctx.slot_data):
                     self.message_level = ctx.slot_data["message_level"]
                 if(curr_hair_color == bytes.fromhex(ctx.slot_data["hair_color"])):
@@ -1915,12 +1988,16 @@ class BFMClient(BizHawkClient):
                             write_instructions.append((0x06cf9c, data, MAIN_RAM))
                             data = archive.read("bfm/patch/jp/updateProgressionc.bin")
                             write_instructions.append((0x073d90, data, MAIN_RAM))
+                            data = archive.read("bfm/patch/jp/teleportc.bin")
+                            write_instructions.append((0x073f44, data, MAIN_RAM))
                             data = archive.read("bfm/patch/jp/fixBinchoIDHooks.bin")
                             write_instructions.append((0x013a7c, data, MAIN_RAM))
                             data = archive.read("bfm/patch/jp/writeBinchoHooks.bin")
                             write_instructions.append((0x0283f0, data, MAIN_RAM))
                             data = archive.read("bfm/patch/jp/updateProgressionHooks.bin")
                             write_instructions.append((0x0d08cc, data, MAIN_RAM))
+                            data = archive.read("bfm/patch/jp/teleportHooks.bin")
+                            write_instructions.append((0x0d0860, data, MAIN_RAM))
 
 
                             if(ctx.slot_data["time_sanity"] == True):
@@ -1950,12 +2027,16 @@ class BFMClient(BizHawkClient):
                             write_instructions.append((0x06de00, data, MAIN_RAM))
                             data = archive.read("bfm/patch/en/updateProgressionc.bin")
                             write_instructions.append((0x074bf0, data, MAIN_RAM))
+                            data = archive.read("bfm/patch/en/teleportc.bin")
+                            write_instructions.append((0x074da4, data, MAIN_RAM))
                             data = archive.read("bfm/patch/en/fixBinchoIDHooks.bin")
                             write_instructions.append((0x0144e8, data, MAIN_RAM))
                             data = archive.read("bfm/patch/en/writeBinchoHooks.bin")
                             write_instructions.append((0x0291a0, data, MAIN_RAM))
                             data = archive.read("bfm/patch/en/updateProgressionHooks.bin")
                             write_instructions.append((0x0d17dc, data, MAIN_RAM))
+                            data = archive.read("bfm/patch/en/teleportHooks.bin")
+                            write_instructions.append((0x0d1770, data, MAIN_RAM))
 
                             if(ctx.slot_data["time_sanity"] == True):
                                 #self.time_available = [0x200] + ([0x0] * 6)
@@ -2048,10 +2129,13 @@ class BFMClient(BizHawkClient):
                             dest = "11" + dest[2:]
                         elif(dest in ["000", "004"]):
                             dest = "00"
+                        if(dest in ["115","116"]):
+                            dest = "11"
                         count = 0
                         max_count = len(ctx.slot_data["er_pairings"])
 
-                        logger.info("ori %s to dest %s",origin,dest)
+                        if(self.message_level == 3):
+                            logger.info("ori %s to dest %s",origin,dest)
                         for ori_region, dest_region in self.er_pairings.items():
                             if(count >= max_count):
                                 break
@@ -2085,6 +2169,20 @@ class BFMClient(BizHawkClient):
                                             ctx.bizhawk_ctx,
                                             [(0x0ba1c2 + (self.jp_version * -0xea0), [0x43,0x30], MAIN_RAM)]
                                         )
+                                if("250" in [ori_region, dest_region] and game_state[36][0] == 0x65): #carrying leno through twinpeak entrance to town
+                                    if((game_state[17][11] & 0b10) != 0b10):
+                                        save_leno_flag = game_state[17][11] | 0x10
+                                        await bizhawk.write(
+                                            ctx.bizhawk_ctx,
+                                            [(0x0ae664 + (self.jp_version * -0xea0), [save_leno_flag], MAIN_RAM)]
+                                        )
+                                if("0a1" in [ori_region, dest_region] and self.held_assimilation != 0):
+                                    await bizhawk.write(
+                                        ctx.bizhawk_ctx,
+                                        [(0x126cdc + (self.jp_version * 0xa70), [self.held_assimilation], MAIN_RAM),(0x126b9c + (self.jp_version * 0xa70), [0x10], MAIN_RAM)]
+                                    )
+                                    self.held_assimilation = 0
+
                             if(found):
                                 new_entrances_traveled = new_entrances_traveled | (1 << count)
                             count = count + 1
@@ -2099,6 +2197,61 @@ class BFMClient(BizHawkClient):
                             })
                             #logger.info("new connection")
                             self.entrances_traveled = new_entrances_traveled
+
+
+                        #check if cores/scrolls/lumina are extra
+                        write_instructions = []
+                        if(ctx.slot_data["lumina_randomzied"] == True and (ctx.slot_data["starting_location"] == 2 or curr_location < 0x3000 or curr_location > 0x300f)):
+                            if(not item_name_to_id["Lumina"] in received_list):
+                                lumina_state = game_state[3][7]
+                                if((lumina_state & 0b1) == 0b1):
+                                    if(self.message_level > 0):
+                                        logger.info("Yeeting Lumina")
+                                    lumina_state = lumina_state & 0b11111110
+                                    for i in range(7):
+                                        if((item_name_to_id["Improved Fusion"]+i) in received_list):
+                                            lumina_state = lumina_state | (1 << (i+1))
+                                    write_instructions.append((0x0ae658 + (self.jp_version * -0xea0), [lumina_state], MAIN_RAM))
+                                    write_instructions.append((0x078ec0 + (self.jp_version * -0xea0), [0], MAIN_RAM))
+                        scroll_data_0 = game_state[26][0] & 0b11111
+                        scroll_data_1 = game_state[26][1] & 0b11111000
+                        for i in range(5):
+                            if((item_name_to_id["Earth Scroll"] + i) in received_list or (self.scroll_checks[i] and ctx.slot_data["scroll_sanity"] == False)):
+                                if(i < 2):
+                                    scroll_data_0 |= (1 << (i + 6))
+                                else:
+                                    scroll_data_1 |= (1 << (i - 2))
+                        if(scroll_data_0 != game_state[26][0]):
+                            if(self.message_level > 0):
+                                logger.info("Updating Scrolls")
+                            write_instructions.append((0x0ae64a + (self.jp_version * -0xea0), [scroll_data_0], MAIN_RAM))
+                        if(scroll_data_1 != game_state[26][1]):
+                            if(self.message_level > 0):
+                                logger.info("Updating Scrolls")
+                            write_instructions.append((0x0ae64b + (self.jp_version * -0xea0), [scroll_data_1], MAIN_RAM))
+                        
+                        core_data = game_state[17][0] & 0b11000011
+                        for i in range(4):
+                            if((item_name_to_id["Earth Boss Core"] + i) in received_list or (self.core_checks[i] and ctx.slot_data["core_sanity"] == False)):
+                                core_data |= (1 << (i + 2))
+                        if(core_data != game_state[17][0]):
+                            if(self.message_level > 0):
+                                logger.info("Updating cores")
+                            write_instructions.append((0x0ae659 + (self.jp_version * -0xea0), [core_data], MAIN_RAM))
+                        
+                        if(len(write_instructions)>0):
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                write_instructions
+                            )
+                        
+                        if(curr_location == 0x308e): #ToD spiral
+                            if((game_state[3][7] & 0b1) != 0b1 or (game_state[26][1] & 0b100) != 0b100): #check if player is missing lumina and sky scroll
+                                logger.info("Teleporting back to town. To fight Tower of Death return with Lumina and Sky Scroll.")
+                                self.target_location = 0x1011
+                                self.old_location = curr_location
+                                await self.teleport(ctx)
+
                     self.old_loading_location = game_state[33]
                     self.old_location = curr_location
                     self.level_transition = 0
@@ -2160,14 +2313,15 @@ class BFMClient(BizHawkClient):
                         #    ctx.bizhawk_ctx,
                         #    [(0x13f430 + (self.jp_version * 0x344), [0x06, 0x01, 0x02, 0x24], MAIN_RAM)] #fix scroll cursor
                         #)    
-                        save_data: bytes = (await bizhawk.read(
-                            ctx.bizhawk_ctx,
-                            [(0x0ae65b + (self.jp_version * -0xea0), 1, MAIN_RAM)]
-                        ))[0]
-                        if(save_data[0] & 0b10000000 == 0b00000000):
+                        #save_data: bytes = (await bizhawk.read(
+                        #    ctx.bizhawk_ctx,
+                        #    [(0x0ae65b + (self.jp_version * -0xea0), 1, MAIN_RAM)]
+                        #))[0]
+                        #if(save_data[0] & 0b10000000 == 0b00000000):
+                        if(game_state[17][2] & 0b10000000 == 0b00000000):
                             if(self.message_level > 0):
                                 logger.info("Removing Rock on Twinpeak")
-                            rock_data = save_data[0] | (0b10000000)
+                            rock_data = game_state[17][2] | (0b10000000)
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [(0x0ae65b + (self.jp_version * -0xea0), [rock_data], MAIN_RAM)]
@@ -2687,11 +2841,21 @@ class BFMClient(BizHawkClient):
                     #        ctx.bizhawk_ctx,
                     #        [(0x078ec0 + (self.jp_version * -0xea0), [0], MAIN_RAM)]
                     #    )
+                    if(curr_location == 0x300a): #inside spiral tower
+                        save_data: bytes = (await bizhawk.read(
+                            ctx.bizhawk_ctx,
+                            [(0x078ec2 + (self.jp_version * -0xea0), 1, MAIN_RAM)] #current assimilation ability
+                        ))[0]
+                        if(save_data[0] in [0x4, 0x9, 0xd, 0xf, 0x10, 0x17, 0x1b, 0x1c, 0x1d]):
+                            self.held_assimilation = save_data[0]
+                        else:
+                            self.held_assimilation = 0
                     if(curr_location == 0x1011): #chapter 2 upper town
                         if(self.progression_state == 0x14):
                             self.try_to_update_connections = True
 
                     if(curr_location in boss_core_dialog): #At a Boss
+                        """
                         if(ctx.slot_data["core_sanity"] == False and curr_location == 0x3042 and ctx.slot_data["quest_item_sanity"] == True and not item_name_to_id["Key"] in received_list):
                             for jump_id in boss_core_update[curr_location][self.jp_version]:
                                 await bizhawk.write(
@@ -2700,7 +2864,7 @@ class BFMClient(BizHawkClient):
                                 )
                             if(self.message_level > 0):    
                                 logger.info("temporarily hiding water boss core until Key to mine is found to prevent soft locks")
-
+                        """
                         if(ctx.slot_data["core_sanity"] == True):
                             for jump_id in boss_core_update[curr_location][self.jp_version]:
                                 await bizhawk.write(
@@ -3228,6 +3392,7 @@ class BFMClient(BizHawkClient):
                                 ctx.bizhawk_ctx,
                                 [(0x1886a4, [0x8f, 0x30, 0x00, 0x00], MAIN_RAM)] #0x0000308f tod fight
                             )"""
+                        
                     #if(curr_location == 0x2017)
 
                     if(ctx.slot_data["quest_item_sanity"] == True):
@@ -3255,7 +3420,7 @@ class BFMClient(BizHawkClient):
                                             logger.info("%s added to Bakery",item_id_to_name[item_id])
                                 self.chapter5_items = []
                         if(curr_location in [0x1010, 0x1077, 0x1094]): #in chapter 2/4/5/6 town
-                            if(not item_name_to_id["Well H20"] in received_list and self.quest_item_checks[0]):
+                            if(not item_name_to_id["Well H2O"] in received_list and self.quest_item_checks[0]):
                                 write_instructions.append((well_water_id[self.jp_version][curr_location], [0x0], MAIN_RAM)) #remove water from the well
                         if(curr_location == 0x3022): #at graveyard
                             write_instructions.append((0x17d844 + (self.jp_version * 0x200), [0x0], MAIN_RAM)) #remove jon's key
@@ -3341,9 +3506,9 @@ class BFMClient(BizHawkClient):
                                         
                                         write_instructions.append((dialog_id[self.jp_version]+4, barray, MAIN_RAM))
                                 elif(self.request_hints < 2):
-                                    if(not standard_location_name_to_id["Well H20 - Grillin Village"] + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset) in self.table_ids_to_hint):
+                                    if(not standard_location_name_to_id["Well H2O - Grillin Village"] + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset) in self.table_ids_to_hint):
                                         for i in range(29):
-                                            self.table_ids_to_hint.append(standard_location_name_to_id["Well H20 - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
+                                            self.table_ids_to_hint.append(standard_location_name_to_id["Well H2O - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
                                     logger.info("no scout information found")
                                     #logger.info("item 7 id %s", standard_location_name_to_id["Item 7 - Bakery"])
                                     await ctx.send_msgs([{
@@ -3530,7 +3695,7 @@ class BFMClient(BizHawkClient):
                             if(raft_state & 0b11000000 != 0b11000000):
                                 #logger.info("Raft incomplete, checking for logs")
                                 self.check_for_logs = 1"""
-                    if(((curr_location >= 0x3081 and curr_location <= 0x3092) or (curr_location >= 0x309e and curr_location <= 0x30a1)) and len(ctx.slot_data["er_pairings"]) > 0):
+                    if(((curr_location >= 0x3008 and curr_location <= 0x300e) or (curr_location >= 0x3081 and curr_location <= 0x3092) or (curr_location >= 0x309e and curr_location <= 0x30a1)) and len(ctx.slot_data["er_pairings"]) > 0):
 
                         save_data: bytes = (await bizhawk.read(
                             ctx.bizhawk_ctx,
@@ -3797,10 +3962,11 @@ class BFMClient(BizHawkClient):
                             )"""
                 if(self.check_if_lumina_was_found):
                     if(ctx.slot_data["lumina_randomzied"] == True):
-                        save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
-                            0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
-                        )]))[0]
-                        lumina_state = int.from_bytes(save_data, byteorder='little')
+                        #save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
+                        #    0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
+                        #)]))[0]
+                        #lumina_state = int.from_bytes(save_data, byteorder='little')
+                        lumina_state = game_state[3][7]
                         lumina_state = lumina_state & 0b1
                         if((lumina_state == 1 and not curr_location in [0x3005, 0x3006, 0x3008, 0x3009, 0x300a]) or self.progression_state >= 0xa):
                             self.check_if_lumina_was_found = 0
@@ -3820,25 +3986,26 @@ class BFMClient(BizHawkClient):
                             if(not item_name_to_id["Lumina"] in received_list):
                                 if(self.message_level > 0):
                                     logger.info("Yeeting Lumina")
-                                save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
-                                    0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
-                                )]))[0]
-                                lumina_state = int.from_bytes(save_data, byteorder='little')
+                                #save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
+                                #    0x0ae658 + (self.jp_version * -0xea0), 1, MAIN_RAM
+                                #)]))[0]
+                                #lumina_state = int.from_bytes(save_data, byteorder='little')
+                                lumina_state = game_state[3][7]
                                 lumina_state = lumina_state & 0b11111110
-                                await bizhawk.write(
-                                    ctx.bizhawk_ctx,
-                                    [(0x0ae658 + (self.jp_version * -0xea0), [lumina_state], MAIN_RAM)]
-                                )
-                                save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
-                                    0x078ec0 + (self.jp_version * -0xea0), 1, MAIN_RAM
-                                )]))[0]
-                                lumina_state = int.from_bytes(save_data, byteorder='little')
+                                #await bizhawk.write(
+                                #    ctx.bizhawk_ctx,
+                                #    [(0x0ae658 + (self.jp_version * -0xea0), [lumina_state], MAIN_RAM)]
+                                #)
+                                #save_data: bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(
+                                #    0x078ec0 + (self.jp_version * -0xea0), 1, MAIN_RAM
+                                #)]))[0]
+                                #lumina_state = int.from_bytes(save_data, byteorder='little')
                                 #lumina_state = lumina_state & 0b11111110
                                 #if(lumina_state == 1):
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
-                                    #[(0x078ec0 + (self.jp_version * -0xea0), [lumina_state], MAIN_RAM)]
-                                    [(0x078ec0 + (self.jp_version * -0xea0), [0], MAIN_RAM)]
+                                    [(0x0ae658 + (self.jp_version * -0xea0), [lumina_state], MAIN_RAM),
+                                    (0x078ec0 + (self.jp_version * -0xea0), [0], MAIN_RAM)]
                                 )
                                 self.check_if_lumina_needs_removed = 0
                             else:
@@ -4314,9 +4481,9 @@ class BFMClient(BizHawkClient):
                         for i in range(4):
                             self.table_ids_to_hint.append(standard_location_name_to_id["Defeat Earth Crest Guardian - Skullpion Arena"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
                 if(ctx.slot_data["quest_item_sanity"] == True):
-                    if(not standard_location_name_to_id["Well H20 - Grillin Village"] + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset) in self.table_ids_to_hint):
+                    if(not standard_location_name_to_id["Well H2O - Grillin Village"] + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset) in self.table_ids_to_hint):
                         for i in range(29):
-                            self.table_ids_to_hint.append(standard_location_name_to_id["Well H20 - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
+                            self.table_ids_to_hint.append(standard_location_name_to_id["Well H2O - Grillin Village"] + i + ((ctx.slot_data["set_lang"] - 1) * jp_id_offset))
                 await ctx.send_msgs([{
                     "cmd": "LocationScouts",
                     "locations": self.table_ids_to_hint,
@@ -4374,7 +4541,22 @@ class BFMClient(BizHawkClient):
                     updateTags = True
             if updateTags:
                 await ctx.send_msgs([{"cmd": "ConnectUpdate", "tags": ctx.tags}])
-                    
+
+            
+            if(self.level_transition == 0 and game_state[37][0] == 0x0c and game_state[37][1] == 0x9):
+                if(not self.old_location in [0x1010, 0x1011, 0x1052, 0x1053, 0x1077, 0x1078, 0x1094, 0x1095]):
+                    if(self.teleport_counter > -1):
+                        self.teleport_counter -= 1
+                        if(self.teleport_counter == 0):
+                            self.target_location = 0x1011
+                            if(self.target_location != self.old_location):
+                                logger.info("teleport back to town after exiting menu")
+                                await self.teleport(ctx)
+            if(self.level_transition == 1 and game_state[37][0] == 0x0c and game_state[37][1] == 0x9):
+                self.teleport_counter = -1
+            if(self.level_transition == 0 and game_state[37][0] == 0x0 and game_state[37][1] == 0x0):
+                self.teleport_counter = 3
+
         except bizhawk.RequestFailedError:
             # The connector didn't respond. Exit handler and return to main loop to reconnect
             pass
@@ -4697,8 +4879,8 @@ class BFMClient(BizHawkClient):
             large_bp += 25
         max_bp += large_bp
         if(ctx.slot_data["bp_sanity"] == False):
-            new_bp = new_bp + min(sum(self.bincho_checks), 35) * 5 + max(0, self.num_bosses_killed) * 25
-            max_bp = max_bp + min(sum(self.bincho_checks), 35) * 5 + max(0, self.num_bosses_killed) * 25
+            new_bp = new_bp + min(sum(self.bincho_checks), 35) * 5 + max(0, self.num_bosses_killed) * 25 + self.musashi_bincho * 50
+            max_bp = max_bp + min(sum(self.bincho_checks), 35) * 5 + max(0, self.num_bosses_killed) * 25 + self.musashi_bincho * 50
         max_bp = min(round(max_bp), 500)
         new_bp = min(round(new_bp), 500)
         if(curr_max_bp != new_bp and curr_max_bp != max_bp):
@@ -5002,7 +5184,28 @@ class BFMClient(BizHawkClient):
                 [(0x078f30 + (self.jp_version * -0xea0), list_to_write, MAIN_RAM), #write available time slots
                 (0x14ae6c + (self.jp_version * 0x2d0), time_modifier.to_bytes(2, 'little'), MAIN_RAM)] #update time increment
             )
-
+    async def teleport(self, ctx: "BizHawkClientContext"):
+        if(self.target_location != self.old_location and self.target_location in bfm_portals):
+            if(self.old_location == 0x300a):
+                Utils.async_start(bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [(0x0b99de + (self.jp_version * -0xea0), [0x7], MAIN_RAM)] #opens debug menu
+                    ))
+            else:
+                mem = 0x0
+                for connection in bfm_portals[self.old_location].connections:
+                    if connection.memory > 0:
+                        mem = connection.memory + (self.jp_version * bfm_portals[self.old_location].jp_offset)
+                        break
+                if(mem != 0x0):
+                    mem_bytes = (mem+0x80000000).to_bytes(4,'little')
+                    target_bytes = self.target_location.to_bytes(4,'little')
+                    await bizhawk.write(
+                            ctx.bizhawk_ctx,
+                            [(0x075010 + (self.jp_version * -0xea0), mem_bytes, MAIN_RAM),
+                            (mem, target_bytes, MAIN_RAM)]
+                        )
+            self.old_location = 0x3007
     async def write_all_geometry(self, ctx: "BizHawkClientContext"):
         folder_path = settings.get_settings().brave_fencer_musashi_settings.export_folder
         from CommonClient import logger
@@ -5015,10 +5218,11 @@ class BFMClient(BizHawkClient):
                 logger.info("path : %s", obj_path)
                 self.target_location = loc
                 if(self.target_location != self.old_location):
-                    await bizhawk.write(
-                        ctx.bizhawk_ctx,
-                        [(0x0b99de + (self.jp_version * -0xea0), [0x7], MAIN_RAM)]
-                    )
+                    await self.teleport(ctx)
+                    #await bizhawk.write(
+                    #    ctx.bizhawk_ctx,
+                    #    [(0x0b99de + (self.jp_version * -0xea0), [0x7], MAIN_RAM)]
+                    #)
                     timeout = 30
                     while((self.old_location != self.target_location or self.level_transition != 0) and timeout > 0):
                         logger.info("waiting %s", timeout)

@@ -195,10 +195,10 @@ def set_er_rules(world: "BFMWorld") -> None:
     has_sky_scroll = (Has(check_item_name("Sky Scroll", lang)) & scroll_sanity_on) | (Has("Has Sky Scroll") & scroll_sanity_off)# (CanReachRegion("Free Sky Scroll") & scroll_sanity_off)
     has_manual = Has(check_item_name("Manual", lang)) | quest_item_sanity_off
     has_skullpion_npcs = HasAll(check_item_name("SoldierA", lang), check_item_name("MercenC", lang), check_item_name("CarpentA", lang), check_item_name("KnightB", lang))
-    can_complete_steamwood_1 = (has_bracelet | Has("Can Reach Fores")) & has_manual & Has("Can Reach Steamwood Outside")#CanReachRegion("Steamwood Outside") CanReachRegion("Upper Village Steam Pipe")
+    can_complete_steamwood_1 = has_bracelet & has_manual & Has("Can Reach Steamwood Outside")#| Has("Can Reach Fores") CanReachRegion("Steamwood Outside") CanReachRegion("Upper Village Steam Pipe")
     has_healing = HasAny(check_item_name("W-Gel", lang), check_item_name("Progressive Drink", lang), options=heal_logic_on, filtered_resolution=True) & can_enter_grocery
     has_bread = Has(check_item_name("Progressive Bread", lang)) | bakery_sanity_off
-    has_well_water = Has(check_item_name("Well H20", lang)) | quest_item_sanity_off
+    has_well_water = Has(check_item_name("Well H2O", lang)) | quest_item_sanity_off
     can_feed_jon = has_bread & has_well_water & Has("Can Reach Twinpeak Entrance")# CanReachRegion("Twinpeak Entrance")
     has_jon_key = Has(check_item_name("Jon's Key", lang)) | (Has("Can Reach Graveyard") & quest_item_sanity_off)#CanReachRegion("Graveyard")
     has_freed_jon = can_feed_jon & has_jon_key & has_time_to_free_jon
@@ -231,7 +231,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     has_water_scroll = Has(check_item_name("Water Scroll", lang)) | (Has("Has Water Scroll") & scroll_sanity_off)# (CanReachRegion("Grillin Reservoir") & has_lumina & scroll_sanity_off)
     has_completed_chapter_3 = is_open_world | (Has("Relic Keeper killed") & has_completed_chapter_2 & (can_double_jump | wind_scroll_complex) & can_talk_to_father_white & can_enter_mine & (has_water_scroll | sky_scroll_simple))
     has_earth_boss_core = (Has("Skullpion killed") & core_sanity_off) | Has(check_item_name("Earth Boss Core", lang))
-    has_water_boss_core = ((Has("Relic Keeper killed") & core_sanity_off) | Has(check_item_name("Water Boss Core", lang))) & can_enter_mine #TODO remove mine requirement
+    has_water_boss_core = ((Has("Relic Keeper killed") & core_sanity_off) | Has(check_item_name("Water Boss Core", lang))) #& can_enter_mine
     has_fire_boss_core = (Has("Frost Dragon killed") & core_sanity_off) | Has(check_item_name("Fire Boss Core", lang))
     has_wind_boss_core = (Has("Queen Ant killed") & core_sanity_off) | Has(check_item_name("Wind Boss Core", lang))
     has_fixed_well = has_water_scroll & has_water_boss_core & Has("Can Reach Water Crest")#& CanReachRegion("Grillin Reservoir") #& can_enter_mine
@@ -241,7 +241,8 @@ def set_er_rules(world: "BFMWorld") -> None:
     has_completed_chapter_5 = is_open_world | (Has("Queen Ant killed") & has_completed_chapter_4)
     can_complete_steamwood_2 = has_completed_chapter_4 & can_double_jump & has_bracelet & has_steamwood_2_items & Has("Can Reach Steamwood Outside")#CanReachRegion("Steamwood Outside")
     has_salt = has_completed_chapter_3 & (Has(check_item_name("Rock Salt", lang)) | (has_fixed_gondola & quest_item_sanity_off))
-    has_angel_statue = has_completed_chapter_2 & (((has_water_scroll | sky_scroll_simple) & can_enter_mine & has_rescued_tim & (can_double_jump | wind_scroll_complex) & quest_item_sanity_off) | Has(check_item_name("Angel Statue", lang)))
+    #has_angel_statue = has_completed_chapter_2 & (((has_water_scroll | sky_scroll_simple) & can_enter_mine & has_rescued_tim & (can_double_jump | wind_scroll_complex) & quest_item_sanity_off) | Has(check_item_name("Angel Statue", lang)))
+    has_angel_statue = (has_rescued_tim & can_talk_to_towst & can_talk_to_father_white & (can_double_jump | wind_scroll_complex) & (has_water_scroll | sky_scroll_simple) & Has("Church Vambee Fight") & Has("Can Reach Water Crest") & Has("Can Reach Lower Mine Entrance") & quest_item_sanity_off) | Has(check_item_name("Angel Statue", lang))
     can_rescue_princess = has_water_boss_core & has_water_scroll & has_lumina & (can_double_jump | wind_scroll_simple) & Has("Can Reach Island of Dragons")#CanReachRegion("Island of Dragons")
     can_enter_frozen_palace = HasAll(check_item_name("MercenA", lang), check_item_name("MercenB", lang), check_item_name("MercenC", lang)) & (is_open_world | can_rescue_princess)
     has_fire_scroll = Has(check_item_name("Fire Scroll", lang)) | (Has("Has Fire Scroll") & scroll_sanity_off)# (can_rescue_princess & scroll_sanity_off)
@@ -259,9 +260,9 @@ def set_er_rules(world: "BFMWorld") -> None:
     has_defeated_needed_bosses = (True_() & OptionFilter(ForceSodaFountainToBeLast, False)) | (True_() & OptionFilter(SetGoal, SetGoal.option_defeat_sky_crest_guardian)) | (True_() & OptionFilter(SetGoal, SetGoal.option_defeat_final_boss)) | (OptionFilter(SetGoal, SetGoal.option_defeat_x_crest_guardian) & Has("Boss killed", count=world.options.guardian_goal.value-1)) | Has("Boss killed", count=4)
     has_rice = HasAll(check_item_name("Bailiff", lang), check_item_name("CookA", lang)) & can_progress_rice_timer & Has("Can Reach Castle Meeting Room")#CanReachRegion("Castle Meeting Room")
     has_orange = ((Has(check_item_name("Orange", lang)) | grocery_sanity_off) & has_rescued_tim) & can_enter_grocery
-    has_bowling = sky_scroll_simple & Has("Can Bowl")#(CanReachRegion("Restaurant Basement Bowling Entrance") | CanReachRegion("Bowling 1 Plant Room") | CanReachRegion("Bowling 2 Plant Room"))
-    has_clone = sky_scroll_simple & Has("Has Clone")# (CanReachRegion("Green Eye Maze") | CanReachRegion("Blue Eye Door Hallway Upper Path") | CanReachRegion("Red Eye Hallway") | CanReachRegion("Red Eye Hallway Near Fallen Pillars South East"))
-    has_steel = sky_scroll_simple & Has("Has Steel")#(CanReachRegion("Green Eye Maze") | CanReachRegion("Blue Eye Maze"))
+    has_bowling = sky_scroll_simple & can_double_jump & Has("Can Bowl")#(CanReachRegion("Restaurant Basement Bowling Entrance") | CanReachRegion("Bowling 1 Plant Room") | CanReachRegion("Bowling 2 Plant Room"))
+    has_clone = sky_scroll_simple & can_double_jump & Has("Has Clone")# (CanReachRegion("Green Eye Maze") | CanReachRegion("Blue Eye Door Hallway Upper Path") | CanReachRegion("Red Eye Hallway") | CanReachRegion("Red Eye Hallway Near Fallen Pillars South East"))
+    has_steel = sky_scroll_simple & can_double_jump & Has("Has Steel")#(CanReachRegion("Green Eye Maze") | CanReachRegion("Blue Eye Maze"))
 
     world.set_rule(world.get_entrance("Castle Steam Knight Fight -> Wrecking Ball Throw"), has_lumina)
     world.set_rule(world.get_entrance("Castle Outside -> Select Gondola"), has_fixed_gondola)
@@ -280,6 +281,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     world.set_rule(world.get_entrance("Island of Dragons Exit -> Island of Dragons"), has_salt)
     world.set_rule(world.get_entrance("Somnolent Forest -> Somnolent Forest Behind Steam"), can_complete_steamwood_1)
     world.set_rule(world.get_entrance("Upper Village -> Upper Village Steam Pipe"), can_complete_steamwood_1)
+    world.set_rule(world.get_entrance("Steamwood Outside -> Outside Steamwood Pipe"), can_complete_steamwood_1)
     world.set_rule(world.get_entrance("Upper Village -> Upper Village Take Gondola"), has_fixed_gondola)
 
 
@@ -310,7 +312,7 @@ def set_er_rules(world: "BFMWorld") -> None:
 
 
     world.set_rule(world.get_entrance("Restaurant -> Restaurant Hidden Exit Behind Counter"), has_rescued_tim & can_talk_to_towst & vambees_open_door_or_restaurant_open)
-    world.set_rule(world.get_entrance("Restaurant Basement Entrance -> Basement Lower Angel Statue Door"), (has_angel_statue & can_double_jump) | sky_scroll_complex)
+    world.set_rule(world.get_entrance("Restaurant Basement Entrance -> Basement Lower Angel Statue Door"), (has_angel_statue & (can_double_jump | sky_scroll_simple)) | sky_scroll_complex)
     world.set_rule(world.get_entrance("Basement Lower Angel Statue Door -> Restaurant Basement Entrance"), can_double_jump | sky_scroll_simple)
     world.set_rule(world.get_entrance("Restaurant Basement Entrance -> Restaurant Basement Entrance Behind 4 Eye Door"), Has("Eye Switch", 4))#CanReachRegion("Teleport Maze End Eye Room") & CanReachRegion("Bowling End Eye Room") & CanReachRegion("Dark Maze End Eye Room") & CanReachRegion("Rotating Platforms End Eye Room"))
     world.set_rule(world.get_entrance("Restaurant Basement Entrance -> Restaurant Basement Entrance Behind Cracked Wall"), has_bowling) #TODO Add has_bowling
@@ -330,7 +332,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     world.set_rule(world.get_entrance("Dark Maze Crushing Blocks Vambees and Slimes Path -> Dark Maze Crushing Blocks Crushing Blocks Path"), sky_scroll_simple | can_double_jump | wind_scroll_simple)
     world.set_rule(world.get_entrance("Dark Maze Crushing Blocks Crushing Blocks Path -> Dark Maze Crushing Blocks Vambees and Slimes Path"), sky_scroll_simple | can_double_jump | wind_scroll_simple)
     #world.set_rule(world.get_entrance("Dark Maze KnightC Room Teleport -> Dark Maze 3 Teleport Pad"), has_lumina)
-    world.set_rule(world.get_entrance("Dark Maze KnightC Room -> Dark Maze KnightC Room Teleport"), has_lumina)
+    world.set_rule(world.get_entrance("Dark Maze KnightC Room -> Dark Maze KnightC Room Teleport"), Has(check_item_name("KnightC", lang)))
     world.set_rule(world.get_entrance("Rotating Platforms Large Lava Room Swinging Pendulums South West -> Restaurant Basement Rotating Platforms Final Pendulum Room"), sky_scroll_simple | can_double_jump | wind_scroll_simple)
     world.set_rule(world.get_entrance("Basement Water Moat South -> Basement Water Moat"), sky_scroll_simple | has_water_scroll)
     world.set_rule(world.get_entrance("Basement Water Moat North -> Basement Water Moat"), sky_scroll_simple | has_water_scroll)
@@ -381,7 +383,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     world.set_rule(world.get_entrance("Upper Mine Gondola Station -> Upper Mine Gondola Station Take the Lift"), Has("Mine Power Switch On") & (can_double_jump | sky_scroll_simple))#CanReachRegion("Upper Mine Large Fan Near Switch Upper West")
     world.set_rule(world.get_entrance("Upper Mine Entrance -> Upper Mine Entrance Climb"), has_bracelet)
     world.set_rule(world.get_entrance("Upper Mine Entrance -> Upper Mine Entrance Poison Covered Path East"), has_wind_scroll)
-    world.set_rule(world.get_entrance("Upper Mine Entrance Poison Covered Path East -> Upper Mine Entrance"), Has(check_item_name("Antidote", lang))) #this poisons you and knocks you to the left
+    world.set_rule(world.get_entrance("Upper Mine Entrance Poison Covered Path East -> Upper Mine Entrance"), Has(check_item_name("Antidote", lang)) | grocery_sanity_off) #this poisons you and knocks you to the left
     world.set_rule(world.get_entrance("Upper Mine Rock Slide Bridges -> Upper Mine Rock Slide Bridges East"), has_earth_scroll | sky_scroll_simple)
     world.set_rule(world.get_entrance("Upper Mine Rock Slide Bridges East -> Upper Mine Rock Slide Bridges"), sky_scroll_simple)
     world.set_rule(world.get_entrance("Upper Mine Poison Elevators -> Upper Mine Poison Elevators Upper East"), can_double_jump | Has("Mine Power Switch On"))#CanReachRegion("Upper Mine Large Fan Near Switch Upper West"))
@@ -402,7 +404,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     world.set_rule(world.get_entrance("Soda Fountain Electric Walls -> Electric Walls North"), has_sky_scroll & has_hp_for_soda_fountain)
     world.set_rule(world.get_entrance("Soda Fountain Tumble Dryer -> Tumble Dryer North"), (has_sky_scroll | can_double_jump) & has_hp_for_soda_fountain)
     world.set_rule(world.get_entrance("Soda Fountain Ben Fight -> Defeat Ben Blank Door"), has_hp_for_soda_fountain & has_lumina & has_healing)
-    world.set_rule(world.get_entrance("Soda Fountain Ed Fight -> Defeat Ed"), has_hp_for_soda_fountain & has_lumina & has_healing)
+    world.set_rule(world.get_entrance("Soda Fountain Ed Fight -> Defeat Ed"), has_hp_for_soda_fountain & has_lumina & has_healing & can_double_jump)
     world.set_rule(world.get_entrance("Soda Fountain Garden -> Garden 1 Upsidedown J Daytime North Gate"), has_hp_for_soda_fountain)
     world.set_rule(world.get_entrance("Soda Fountain Garden 2 Hedge Maze -> Garden 2 Hedge Maze North"), has_hp_for_soda_fountain)
     world.set_rule(world.get_entrance("Soda Fountain Garden 3 More Gates -> Garden 3 More Gates L Evening North Gate"), has_hp_for_soda_fountain)
@@ -434,7 +436,7 @@ def set_er_rules(world: "BFMWorld") -> None:
     world.set_rule(world.get_entrance("Calendar Maze Extinguish Torches Room Lower -> Calendar Maze Extinguish Torches Wind Door Foreground"), (has_water_scroll & can_double_jump) | has_sky_scroll)
     world.set_rule(world.get_entrance("Calendar Maze Extinguish Torches Room Lower -> Calendar Maze Extinguish Torches Fake Sky Door Background"), (has_water_scroll & can_double_jump) | has_sky_scroll)
     world.set_rule(world.get_entrance("Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Upper Level -> Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Fake Fire Door Foreground"), has_sky_scroll)
-    world.set_rule(world.get_entrance("Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Upper Shaft -> Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Blank Door Background"), has_sky_scroll & can_double_jump)
+    world.set_rule(world.get_entrance("Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Upper Shaft -> Calendar Maze End Sky Scroll Over Spikes and Descend Shafts Blank Door Background"), has_sky_scroll)
 
 
 
@@ -459,7 +461,7 @@ def set_er_rules(world: "BFMWorld") -> None:
 
 
 
-    world.set_rule(world.get_entrance("Menu -> Defeat First Boss"), Has("Boss killed"))
+    world.set_rule(world.get_entrance("Can Defeat Enemies -> Defeat First Boss"), Has("Boss killed"))
     world.set_rule(world.get_entrance("Defeat First Boss -> Defeat Second Boss"), Has("Boss killed", count=2))
     world.set_rule(world.get_entrance("Defeat Second Boss -> Defeat Third Boss"), Has("Boss killed", count=3))
     world.set_rule(world.get_entrance("Defeat Third Boss -> Defeat Fourth Boss"), Has("Boss killed", count=4))
@@ -469,7 +471,7 @@ def set_er_rules(world: "BFMWorld") -> None:
         world.set_rule(world.get_location(check_location_name("Key from Wid - Grillin Village", loc_lang)), has_completed_chapter_2)
         world.set_rule(world.get_location(check_location_name("Aqualin - Twinpeak Second Peak", loc_lang)), has_rescued_tim)
         world.set_rule(world.get_location(check_location_name("Rescue Tim - Grillin Village", loc_lang)), has_rescued_tim)
-        world.set_rule(world.get_location(check_location_name("Return Bell - Grillin Village", loc_lang)), has_rescued_tim & can_talk_to_towst & can_talk_to_father_white & (can_double_jump | wind_scroll_complex) & can_enter_mine & (has_water_scroll | sky_scroll_simple) & Has("Church Vambee Fight") & Has("Can Reach Water Crest") & Has("Can Reach Lower Mine Entrance"))#CanReachRegion("Chapter 3 Church Survive Vambee Fight") & CanReachRegion("Lower Mine Entrance") & CanReachRegion("Grillin Reservoir"))
+        world.set_rule(world.get_location(check_location_name("Return Bell - Grillin Village", loc_lang)), has_rescued_tim & can_talk_to_towst & can_talk_to_father_white & (can_double_jump | wind_scroll_complex) & (has_water_scroll | sky_scroll_simple) & Has("Church Vambee Fight") & Has("Can Reach Water Crest") & Has("Can Reach Lower Mine Entrance"))#CanReachRegion("Chapter 3 Church Survive Vambee Fight") & CanReachRegion("Lower Mine Entrance") & CanReachRegion("Grillin Reservoir"))
         world.set_rule(world.get_location(check_location_name("Mrs Govern's Pie - Grillin Village", loc_lang)), has_completed_chapter_3 & has_fixed_well)
         world.set_rule(world.get_location(check_location_name("Reward #1 After Extinguishing Village - Grillin Village", loc_lang)), has_completed_chapter_3 & has_fixed_gondola)
         world.set_rule(world.get_location(check_location_name("Reward #2 After Extinguishing Village - Grillin Village", loc_lang)), has_completed_chapter_3 & has_fixed_gondola)

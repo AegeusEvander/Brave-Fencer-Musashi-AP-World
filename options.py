@@ -42,6 +42,7 @@ class PlaythroughMethod(Choice):
 
 class StartingLocation(Choice):
     """
+    Only for entrance rando (for now)
     Vanilla -  Start at Chapter 1
     Grillin Village - Start at Chapter 2 (going down Zipline)
     """
@@ -53,7 +54,20 @@ class StartingLocation(Choice):
 
 class EntranceRando(DefaultOnToggle):
     """
-    PLACEHOLDER :3
+    Turn on to shuffle the transitions between all rooms outside of town. 
+    Consider playing with the Universal Tracker open as it will display what entrances are in logic and have been traveled.
+
+    Forces the following settings on:
+    - Open World
+    - Fast Walk
+    - Sky Scrol Logic to at least Simple
+    Forces the following settings off:
+    - Toy Sanity (for now)
+    - Skips for Calendar Maze, Ant Gondola, Soda Fountain Boss Rush, 
+    - Force Soda Fountain Last
+    - Restaurant Maze No Fail
+    Although it Caps the progression for steamwood and aqualin timer to 20%, consider lowering those values to 5% as 
+    it doesnt currently have a calculation to determine if there is enough time to get to and complete these events.
     """
     internal_name = "entrance_rando"
     display_name = "Entrance Rando"

@@ -194,7 +194,7 @@ def set_rules(world: "BFMWorld") -> None:
     can_complete_steamwood_1 = has_bracelet & has_manual
     has_healing = HasAny(check_item_name("W-Gel", lang), check_item_name("Progressive Drink", lang), options=heal_logic_on, filtered_resolution=True) & can_enter_grocery
     has_bread = Has(check_item_name("Progressive Bread", lang)) | bakery_sanity_off
-    has_well_water = Has(check_item_name("Well H20", lang)) | quest_item_sanity_off
+    has_well_water = Has(check_item_name("Well H2O", lang)) | quest_item_sanity_off
     can_feed_jon = has_bread & has_well_water
     has_jon_key = Has(check_item_name("Jon's Key", lang)) | quest_item_sanity_off
     has_freed_jon = can_feed_jon & has_jon_key & has_time_to_free_jon

@@ -87,9 +87,9 @@ def has_orange(state: CollectionState, world: "BFMWorld") -> bool:
 
 def has_bread(state: CollectionState, world: "BFMWorld") -> bool:
     if(world.options.quest_item_sanity.value == True and world.options.bakery_sanity.value == True):
-        return state.has(check_item_name("Progressive Bread", world), world.player) and state.has(check_item_name("Well H20", world), world.player)
+        return state.has(check_item_name("Progressive Bread", world), world.player) and state.has(check_item_name("Well H2O", world), world.player)
     if(world.options.quest_item_sanity.value == True):
-        return state.has(check_item_name("Well H20", world), world.player) 
+        return state.has(check_item_name("Well H2O", world), world.player) 
     if(world.options.bakery_sanity.value == True):
         return state.has(check_item_name("Progressive Bread", world), world.player) 
     return True

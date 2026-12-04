@@ -51,7 +51,7 @@ bfm_portals: dict[int, BFMConnectionData] = {
 			#BFMConnection(0x1820f0, 0x1078, 0x0, ""),
 			#BFMConnection(0x182114, 0x1095, 0x0, ""),
 			#BFMConnection(0x182074, 0x1095, 0x6, "041", "Bug Squish"),
-		)),
+		), is_cutscene = True),
 	0x3005: BFMConnectionData("Cutscene MOON", 0x1f0, (
 			BFMConnection(0x182618, 0x3006, 0x0, "051", "End Moon Cutscene", can_be_disconnected = False),
 			BFMConnection(0x18263c, 0x3008, 0x0, "052", "Skip Moon Cutscene", connection_group = "Ignore", can_be_disconnected = False),
@@ -98,7 +98,7 @@ bfm_portals: dict[int, BFMConnectionData] = {
 		)),
 	0x1011: BFMConnectionData("Chapter 2 Upper Village", 0x1f4, (
 			BFMConnection(0x189694, 0x1010, 0x1, "111", "Upper Village Ramp", other=0x2, can_be_disconnected = False),
-			BFMConnection(0x1896b8, 0x3025, 0x0, "112", "Upper Village Mountain Pass", other=0x2, can_be_disconnected = False),
+			BFMConnection(0x1896b8, 0x3025, 0x0, "112", "Upper Village Mountain Pass", other=0x2),
 			BFMConnection(0x1896dc, 0x301e, 0x2, "113", "Upper Village Steam Pipe", other=0x2),
 			BFMConnection(0x189700, 0x306b, 0x2, "114", "Upper Village Upper Open Vent", other=0x4),
 		)),
@@ -190,7 +190,7 @@ bfm_portals: dict[int, BFMConnectionData] = {
 			BFMConnection(0x18f7ec, 0x30a6, 0x1, "241", "Defeat Skullpion", can_be_disconnected = False),
 		)),
 	0x3025: BFMConnectionData("Twinpeak Entrance", 0x1d4, (
-			BFMConnection(0x18b3bc, 0x1011, 0x2, "250", "Twinpeak Entrance South Path", can_be_disconnected = False),
+			BFMConnection(0x18b3bc, 0x1011, 0x2, "250", "Twinpeak Entrance South Path"),
 			BFMConnection(0x18b4fc, 0x1053, 0x2, "250", "Twinpeak Entrance South Path", connection_group = "Ignore", can_be_disconnected = False),
 			BFMConnection(0x18b520, 0x1078, 0x2, "250", "Twinpeak Entrance South Path", connection_group = "Ignore", can_be_disconnected = False),
 			BFMConnection(0x18b544, 0x1095, 0x2, "250", "Twinpeak Entrance South Path", connection_group = "Ignore", can_be_disconnected = False),
@@ -824,7 +824,7 @@ bfm_portals: dict[int, BFMConnectionData] = {
 			#"8e0" Enter Soda Fountain Spiral
 			BFMConnection(0x1819e4, 0x308f, 0x0, "8e1", "Soda Fountain Spiral to ToD Upper Door", can_be_disconnected = False),
 		)),
-	0x308f: BFMConnectionData("Soda Fountain ToD", 0x0, (
+	0x308f: BFMConnectionData("Soda Fountain ToD", 0x1d8, (
 			#"8f0" Enter ToD
 			BFMConnection(0x18fffc, 0x309e, 0x0, "8f1", "Defeat ToD"),
 		)),
@@ -899,31 +899,31 @@ bfm_portals: dict[int, BFMConnectionData] = {
 			BFMConnection(0x1ee4b8, 0x1094, 0x7, "9d0", "Restaurant Door", connection_group = "Ignore"),
 			BFMConnection(0xd39cc, 0x3034, 0x0, "9d1", "Restaurant Hidden Exit Behind Counter", connection_group = "Ignore"),
 		)),
-	0x309e: BFMConnectionData("Soda Fountain Dark Lumina 1", 0x0, (
+	0x309e: BFMConnectionData("Soda Fountain Dark Lumina 1", 0x1d4, (
 			#"9e0" Start DL1 Chase
 			BFMConnection(0x18608c, 0x30a1, 0x0, "9e1", "Finish DL1 Chase"),
 		)),
-	0x309f: BFMConnectionData("Soda Fountain Dark Lumina 2 Climb", 0x0, (
+	0x309f: BFMConnectionData("Soda Fountain Dark Lumina 2 Climb", 0x1d4, (
 			#"9f0" Start DL2 Climb
 			BFMConnection(0x184f3c, 0x30a0, 0x0, "9f1", "Reach the Princess"),
 		)),
-	0x30a0: BFMConnectionData("Soda Fountain Dark Lumina 2-3 Fight", 0x0, (
+	0x30a0: BFMConnectionData("Soda Fountain Dark Lumina 2-3 Fight", 0x1d8, (
 			#"a00" Reach Lumina 2 Arena
 			BFMConnection(0x18a27c, 0x30a4, 0x0, "a01", "Defeat DL3", can_be_disconnected = False),
 		)),
-	0x30a1: BFMConnectionData("Soda Fountain Dark Lumina 2 Transform", 0x0, (
+	0x30a1: BFMConnectionData("Soda Fountain Dark Lumina 2 Transform", 0x1d4, (
 			#"a10" Lumina 1 Absorbs Kojiro
 			BFMConnection(0x18de1c, 0x309f, 0x0, "a11", "Lizard Arrives"),
 		), is_cutscene = True),
-	0x30a2: BFMConnectionData("Ending Cutscene at Castle and Credits", 0x0, (
+	0x30a2: BFMConnectionData("Ending Cutscene at Castle and Credits", 0x1bc, (
 			#"a20" Start Castle End Cutscene
 			BFMConnection(0x186940, 0x30a5, 0x0, "a21", "Finish Credits", can_be_disconnected = False),
 		), is_cutscene = True),
-	0x30a4: BFMConnectionData("Ending Cinematic 1 (after killing DL3)", 0x0, (
+	0x30a4: BFMConnectionData("Ending Cinematic 1 (after killing DL3)", 0x1bc, (
 			#"a40" Start DL3 Ending Cutscene
 			BFMConnection(0x1817b4, 0x30a2, 0x0, "a41", "End Cinematic 1", can_be_disconnected = False),
 		), is_cutscene = True),
-	0x30a5: BFMConnectionData("Ending Cinematic 2 (Returning Lumina)", 0x0, (
+	0x30a5: BFMConnectionData("Ending Cinematic 2 (Returning Lumina)", 0x1bc, (
 			#"a50" Start Cutscene to Return Lumina
 			#BFMConnection(0x1859d0, 0x30a5, 0x0, "a51", "SquareEnix Logo", connection_group = "Ignore", can_be_disconnected = False),
 			BFMConnection(0x0, 0x0, 0x0, "a51", "SquareEnix Logo", can_be_disconnected = False),
@@ -950,3 +950,4 @@ bfm_portals_connection_info: dict[str, List[int]] = {(hex(connection.destination
 #ids_to_ignore_during_generation: tuple(int) = (0x)
 bfm_portals_short_to_door_names_no_ignore: dict[str, str] = {connection.short_name: connection.door_name for id, portal in bfm_portals.items() for connection in portal.connections if ((connection.connection_group != "Ignore" or "Village" in portal.region) and connection.short_name != "040")} | {hex(id)[4:]: portal.region for id, portal in bfm_portals.items()}
 #del bfm_portals_short_to_door_names_no_ignore["040"]
+bfm_portals_door_names_is_cutscene: List[str] = [connection.door_name for id, portal in bfm_portals.items() for connection in portal.connections if portal.is_cutscene]

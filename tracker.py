@@ -308,6 +308,7 @@ def location_icon_coords(index: int | None, coords: dict[str, Any]) -> tuple[int
     return x, y, f
     
     """
+"""
 class ItemLayoutSection:
     name: str
     items: list[str]
@@ -333,6 +334,7 @@ class ItemLayoutSection:
         self.item_size = item_size
         self.item_width = item_size[0]
         self.item_height = item_size[1]
+"""
 
 class UTMxin(World):
     #from CommonClient import logger
@@ -357,16 +359,35 @@ class UTMxin(World):
         "item_page_items": "items/items.json",
         #"item_page_item_layouts": [ItemLayoutSection(name="All items", items="Everything", cols=1)],
         "map_page_item_layouts_right": [
-            ItemLayoutSection(name="Lumina", items="Lumina", orientation="lr", cols=2, item_size=(40,40)),
+            {"name": "Lumina", "items": "Lumina", "orientation": "lr", "cols": 2, "item_size": (40,40)},
             #ItemLayoutSection(name="Scrolls (まき)", items="Scroll", orientation="lr", cols=2, item_size=(40,40)),
-            ItemLayoutSection(name="Scrolls", items="Scroll", orientation="lr", cols=2, item_size=(40,40)),
-            ItemLayoutSection(name="Cores", items="Core", orientation="lr", cols=2, item_size=(40,40)),
-            ItemLayoutSection(name="Healing", items="Grocery", orientation="lr", cols=2, item_size=(40,40)),
-            ItemLayoutSection(name="Chests", items="Chest Reward", orientation="lr", cols=2, item_size=(40,40)),
-            #ItemLayoutSection(name="Scrolls", items=["Earth Scroll", "Water Scroll", "Fire Scroll"], orientation="lr", cols=2, item_size=(40,40)),
+            #{"name": "Scrolls", "items": "Scroll", "orientation": "lr", "cols": 2, "item_size": (40,40)},
+            #{"name": "Scrolls", "items": ["Earth Scroll", "Water Scroll", "Fire Scroll", "Wind Scroll", "Sky Scroll"], "orientation": "lr", "cols": 2, "item_size": (40,40)},
+            #{"name": "Cores", "items": ["Earth Boss Core", "Water Boss Core", "Fire Boss Core", "Wind Boss Core"], "orientation": "lr", "cols": 2, "item_size": (40,40)},
+            {"name": "Scroll/Core", "items": ["Earth Scroll", "Earth Boss Core", "Water Scroll", "Water Boss Core", "Fire Scroll", "Fire Boss Core", "Wind Scroll", "Wind Boss Core", "Sky Scroll"], "orientation": "lr", "cols": 2, "item_size": (40,40)},
+            {"name": "Healing", "items": "Grocery", "orientation": "lr", "cols": 2, "item_size": (40,40)},
+            #{"name": "Chests", "items": ["Bracelet", "Red Shoes", "Red Eye", "Blue Eye", "Green Eye"], "orientation": "lr", "cols": 3, "item_size": (40,40)},
+            #ItemLayoutSection(name: "Scrolls", items: ["Earth Scroll", "Water Scroll", "Fire Scroll"], orientation: "lr", cols: 2, item_size: (40,40)),
         ],
         "map_page_item_layouts_left": [
-            ItemLayoutSection(name="Quest Items", items="Quest", orientation="lr", cols=2, item_size=(40,40)),
+            {"name": "Quest Items", "items": [  "Well H2O",
+                                                "Jon's Key",
+                                                "Log",
+                                                "Manual",
+                                                "Key",
+                                                "Misteria",
+                                                "Aqualin",
+                                                "Ugly Belt",
+                                                "Rope",
+                                                "Angel Statue",
+                                                "Gondola Gizmo",
+                                                "Rock Salt",
+                                                "Handle #0",
+                                                "Handle #1",
+                                                "Handle #4",
+                                                "Handle #8",
+                                                "Profits"], "orientation": "lr", "cols": 3, "item_size": (40,40)},
+            {"name": "Chests", "items": ["Bracelet", "Red Shoes", "Red Eye", "Blue Eye", "Green Eye"], "orientation": "lr", "cols": 3, "item_size": (40,40)},
             #ItemLayoutSection(name="Scrolls", items=["Earth Scroll", "Water Scroll", "Fire Scroll"], orientation="lr", cols=2, item_size=(40,40)),
         ],
     }

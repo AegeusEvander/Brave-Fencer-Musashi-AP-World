@@ -6,7 +6,7 @@ from .locations import location_table, location_name_groups, standard_location_n
 from .rulebuilder import set_rules
 from .rulebuilder_er import set_er_rules
 from .rules import set_region_rules, set_location_rules
-from .regions import bfm_regions, bfm_er_static_regions, region_alias, bfm_er_static_one_way_connections,short_name_substitute,expand_region_id,region_alias_reverse
+from .regions import bfm_regions, bfm_er_static_regions, region_alias, bfm_er_static_one_way_connections,short_name_substitute,expand_region_id,region_alias_reverse,bfm_regions_with_enemies
 from .options import BFMOptions
 from worlds.AutoWorld import WebWorld, World
 from Options import PlandoConnection, OptionError
@@ -26,7 +26,7 @@ import math
 from worlds.LauncherComponents import Component, Type, components
 from .launch import run_client
 from .settings import BFMSettings
-from .portals import bfm_portals, BFMConnection, bfm_portals_short_to_door_names, bfm_portals_door_names_to_short,bfm_portals_short_to_door_names_no_ignore
+from .portals import bfm_portals, BFMConnection, bfm_portals_short_to_door_names, bfm_portals_door_names_to_short,bfm_portals_short_to_door_names_no_ignore,bfm_portals_door_names_is_cutscene
 from entrance_rando import randomize_entrances, disconnect_entrance_for_randomization, ERPlacementState, EntranceRandomizationError
 
 
@@ -131,6 +131,8 @@ class BFMWorld(UTMxin, World):
             self.options.force_soda_fountain_last.value = False
             self.options.restaurant_teleport_maze_no_fail.value = False
             self.options.fast_walk.value = True
+            self.options.steamwood_timer.value =  min(20,self.options.steamwood_timer.value)
+            self.options.aqualin_timer.value =  min(20,self.options.aqualin_timer.value)
         """
         if(self.using_ut == True):
             item_id_to_name: Dict[int, str] = {(item_base_id * (data.item_group == "NPC") + data.item_id_offset): name for name, data in item_table.items()}
@@ -349,20 +351,26 @@ class BFMWorld(UTMxin, World):
             origin_region.connect(region)
             #self.get_entrance("Menu -> Cutscene MOON").randomization_type = EntranceType.TWO_WAY
 
-
+            region = self.get_region("Can Defeat Enemies")
+            if(self.options.level_sanity == True):
+                for region_name in bfm_regions_with_enemies:
+                    origin_region = self.get_region(region_name)
+                    origin_region.connect(region)
+            else:
+                origin_region.connect(region)
                         
             #for region_name, exits in bfm_regions.items():
             #    region = self.get_region(region_name)
             #    region.add_exits(exits)
             #visualize_regions(self.multiworld.get_region("Castle Bedroom", self.player), "my_world.puml")
             #visualize_regions(self.multiworld.get_region("Menu", self.player), "my_world.puml")
-            is_er = self.options.entrance_rando.value
+            #is_er = self.options.entrance_rando.value
 
             for location_name, location_id in self.player_location_table.items():
-                if(is_er):
-                    region = self.get_region(location_table[location_name].er_region)
-                else:
-                    region = self.get_region(location_table[location_name].region)
+                #if(is_er):
+                region = self.get_region(location_table[location_name].er_region)
+                #else:
+                #    region = self.get_region(location_table[location_name].region)
                 final_location_name = location_name
                 #if(self.options.set_lang.value == 2):
                 #    if(self.options.spoiler_items_in_english.value == True):
@@ -861,6 +869,32 @@ class BFMWorld(UTMxin, World):
                         warning("Ask Player '%s' to report this issue to the Brave Fencer Musashi Dev and perhaps try tweaking yaml settings before genning again",self.player_name)
                         raise er_error
                     #taken from https://github.com/Ars-Ignis/Archipelago/blob/4a94e83ec86977c9c1eb4663133d0a6ea340fd08/worlds/crystalis/regions.py#L678
+                if(not er_info is None and self.options.starting_location.value == 2):
+                    exit_name = "Castle Steam Knight Fight"
+                    check_connection = False
+                    exits_that_require_scroll: List[str] = ["Defeat Queen Ant","Steamwood Forest Wind Crest","Upper Mine Dig Area Near KnightD Dig Down","Upper Mine Above Queen Ant Dig Down","Defeat ToD"]
+                    while(check_connection == False):
+                        find_dest = False
+                        for pair in er_info.pairings:
+                            dest = pair[1].split(" -> ")[0]
+                            if(dest == exit_name):
+                                find_dest = True
+                                origin = pair[0].split(" -> ")[0]
+                                if(origin in bfm_portals_door_names_is_cutscene):
+                                    exit_name = self.get_region(origin).entrances[0].parent_region.name
+                                    warning("connected to '%s' which is a cutscene, new exit to search '%s'",origin, exit_name)
+                                elif(origin in exits_that_require_scroll):
+                                    warning("Steam Knight connected to entrance that needs scroll to leave, rerandomizing %s", origin)
+                                    check_connection = True
+                                    er_info = None
+                                    break
+                                else:
+                                    check_connection = True
+                                    break
+                        if(not find_dest):
+                            warning("could not find a connection to %s", exit_name)
+                            check_connection = True
+                if(er_info is None):
                     for region in self.get_regions():
                         for entrance in region.get_exits():
                             if (entrance.randomization_group == 1 and entrance.parent_region and entrance.connected_region):
@@ -874,6 +908,8 @@ class BFMWorld(UTMxin, World):
             #visualize_regions(self.multiworld.get_region("Menu", self.player), "bfm_er.puml")
             warning("er info pairings : %s",er_info.pairings)
             #warning("Lookup table %s",bfm_portals_door_names_to_short)
+
+
 
             self.er_pairings = []
             for pair in er_info.pairings:
@@ -911,7 +947,37 @@ class BFMWorld(UTMxin, World):
                 #self.er_pairings["061"] = "040"
                 self.er_pairings.append(("052", "040"))
                 self.er_pairings.append(("061", "040"))
+            else:
+                self.er_pairings.append(("0e1", "040"))
             warning("short_name_pairs : %s",self.er_pairings)
+            #check waterfall cave orientation
+            visited: Set[str] = {"Twinpeak Waterfall Cave 2","Waterfall Cave South"}
+            to_check = [self.get_region("Waterfall Cave South")]
+            swap = False
+            while(not "Waterfall Cave West" in visited and not "Twinpeak Second Peak" in visited and len(to_check)>0):
+                region = to_check.pop(0)
+                for entrance in region.get_exits():
+                    if(not entrance.connected_region.name in visited):
+                        to_check.append(entrance.connected_region)
+                    visited.add(entrance.connected_region.name)
+            warning("checking waterfall cave orientation : %s",visited)
+            if(not "Waterfall Cave West" in visited and not "Twinpeak Second Peak" in visited):
+                swap = True
+            warning("need to swap : %s",swap)
+            if(swap):
+                for i in range(len(self.er_pairings)):
+                    ori = self.er_pairings[i][0]
+                    dest = self.er_pairings[i][1]
+                    if(ori == "2c0"):
+                        self.er_pairings[i] = (("2c1",dest))
+                    elif(ori == "2c1"):
+                        self.er_pairings[i] = (("2c0",dest))
+                    elif(dest == "2c0"):
+                        self.er_pairings[i] = ((ori,"2c1"))
+                    elif(dest == "2c1"):
+                        self.er_pairings[i] = ((ori,"2c0"))
+                warning("short_name_pairs : %s",self.er_pairings)
+
         else:
             warning("pairings list %s",self.er_pairings)
             #for origin, dest in self.er_pairings.items():
@@ -947,6 +1013,26 @@ class BFMWorld(UTMxin, World):
                 origin_region.connect(region, name = long_name_origin)
                 if(self.defer_entrances):
                     self.get_entrance(long_name_origin).connected_region = None
+            #TODO remove when leno fixed
+            #entrance = self.get_entrance("Upper Village Mountain Pass -> Twinpeak Entrance South Path")
+            #entrance.connected_region.entrances.remove(entrance)
+            #entrance.connected_region = None
+            #entrance.parent_region.exits.remove(entrance)
+            #entrance.parent_region = None
+            #origin_region = self.get_region("Upper Village Mountain Pass")
+            #region = self.get_region("Twinpeak Entrance South Path")
+            #origin_region.connect(region, name = "Upper Village Mountain Pass")
+            #entrance.name = "Upper Village Mountain Pass"
+
+            entrance = self.get_entrance("Village Restaurant -> Restaurant Door")
+            entrance.connected_region.entrances.remove(entrance)
+            entrance.connected_region = None
+            entrance.parent_region.exits.remove(entrance)
+            entrance.parent_region = None
+            origin_region = self.get_region("Village Restaurant")
+            region = self.get_region("Restaurant Door")
+            origin_region.connect(region, name = "Village Restaurant")
+            #entrance.name = "Village Restaurant"
             #visualize_regions(self.multiworld.get_region("Menu", self.player), "bfm_UT_er.puml")
 
         #warning("er info placements : %s",er_info.placements)

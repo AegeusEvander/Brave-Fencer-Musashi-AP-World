@@ -106,7 +106,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
         #if(0x3b6 in completed_progression_states and not 0x3b6 in completed_progression_states and old_progression_state != 0x3ac): #0x03b6: "The princess disappeared and took the village profits with her",
         #    return 0x3ac #0x03ac: "Talk to a shop about the missing profits"
     if(loc_id == 0x3003): #Castle Meeting Room 
-        if(not 0xc8 in completed_progression_states): #0x00c8: "Acquire your first crest",
+        if(not 0xc8 in completed_progression_states and not is_er): #0x00c8: "Acquire your first crest",
             if(item_name_to_id["CarpentA"] in received_list and item_name_to_id["MercenC"] in received_list and item_name_to_id["SoldierA"] in received_list and item_name_to_id["KnightB"] in received_list):
                 if(((ctx.slot_data["scroll_sanity"] == False and 0x85 in completed_progression_states) or item_name_to_id["Earth Scroll"] in received_list)):
                     if(ctx.slot_data["lumina_randomzied"] == False or item_name_to_id["Lumina"] in received_list or (ctx.slot_data["wind_scroll_logic"] == 3 and progression_flags[26][1] & 0b01 == 0b01)):
@@ -195,6 +195,9 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
     if(loc_id == 0x3022): #"Graveyard", 
         if(old_progression_state !=  0x32):
             return 0x32, "" #0x0032: "Feed Jon",
+    if(loc_id == 0x3023): #"Grillin Volcano"
+        if(progression_flags[17][23] & 0b10000 == 0b10000):
+            return 0x0460, "" #"break your own bincho field",
     if(loc_id == 0x3024): #"Skullpion Arena", 
         if(not 0xc8 in completed_progression_states and old_progression_state != 0xa0): #0x00c8: "Acquire your first crest",
             if(item_name_to_id["CarpentA"] in received_list and item_name_to_id["MercenC"] in received_list and item_name_to_id["SoldierA"] in received_list and item_name_to_id["KnightB"] in received_list and (item_name_to_id["Earth Scroll"] in received_list or (progression_flags[26][0] & 0b1000000 == 0b1000000 and ctx.slot_data["scroll_sanity"] == False))):
@@ -208,7 +211,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
             return 0xc8, ""
         #TODO add entrance rando logic if not all npcs present
     if(loc_id == 0x3025): #"Twinpeak Entrance", 
-        if(not 0x14 in completed_progression_states and progression_flags[17][10] & 0b10000000 == 0b10000000): #agree to rescue dog but have yet to do so
+        if(not 0x14 in completed_progression_states and progression_flags[17][10] & 0b10000000 == 0b10000000 and progression_flags[36][0] != 0x65): #agree to rescue dog but have yet to do so
             if(old_progression_state != 0xa):
                 return 0xa, "" #0x000a: "zipline down gondola",
             return 0, ""
@@ -218,7 +221,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
             return 0x46, "" #0x0046: "Free Jon",
         if(old_progression_state in [0xd2, 0xdc, 0xe6] and not 0x46 in completed_progression_states and old_progression_state != 0xa): #make it so Hotelo does not block exploration
             return 0x1e, "" #0x001e: "Talk to the mayor after rescuing Leno",
-        if(old_progression_state == 0xa and 0x14 in completed_progression_states):
+        if(old_progression_state == 0xa and (0x14 in completed_progression_states or progression_flags[36][0] == 0x65)):
             return 0x14, "" #0x0014: "Rescue Leno",
     if(loc_id == 0x3026): #"Twinpeak Around the Bend", 
         if(0x82 in completed_progression_states and progression_flags[17][2] & 0b1000000 != 0b1000000 and item_name_to_id["Bracelet"] in received_list and old_progression_state != 0x82):
@@ -309,7 +312,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
 	#0x3051: "Chapter 3 Church Vambee Fight",
     if(loc_id == 0x305c): #"Frozen Palace Lobby",
         #TODO for every area with an eye door make sure progression state isnt too high for entrance rando 
-        if(not 0x2f8 in completed_progression_states and 0x2f0 in completed_progression_states and old_progression_state < 0x2f0):
+        if(not 0x2f8 in completed_progression_states):# and 0x2f0 in completed_progression_states and old_progression_state < 0x2f0):
             return 0x2f0, "" #0x02f0: "Reach the frost palace gate for the first time",
         if(not 0x302 in completed_progression_states and 0x2f8 in completed_progression_states and old_progression_state < 0x2f8):
             return 0x2f8, "" #0x02f8: "Meet Gingerelle",
@@ -326,7 +329,12 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
     if(loc_id == 0x3066): #"Frozen Palace Dragon Church", 
         if(old_progression_state != 0x30c):
             return 0x30c, "" #0x030c: "Open and enter the big gate of the 3 eyes in the ice palace",
-	#0x3068: "Frozen Palace Courtyard", 
+    if(loc_id == 0x3068): #"Frozen Palace Courtyard"
+        if(not 0x2f0 in completed_progression_states):
+            return 0x2ee, "" #"The mercenaries give you the location", 
+        if(not 0x398 in completed_progression_states and 0x384 in completed_progression_states):
+            return 0x384, "" #"The mercenaries give you the location", 
+        return 0x2f8, "" #0x02f8: "Meet Gingerelle",
 	#0x3069: "Chapter 4 Village on Fire", 
     if(loc_id == 0x306b): #"Upper Mine Entrance"
         if(old_progression_state != 0x492):
@@ -362,7 +370,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
         #0x001e: "Talk to the mayor after rescuing Leno",
         if(0x1e in completed_progression_states and not 0x32 in completed_progression_states): #need to talk to and feed man in stocks
             if(ctx.slot_data["bakery_sanity"] == True and ctx.slot_data["quest_item_sanity"] == True):
-                if(item_name_to_id["Progressive Bread"] in received_list and item_name_to_id["Well H20"] in received_list):
+                if(item_name_to_id["Progressive Bread"] in received_list and item_name_to_id["Well H2O"] in received_list):
                     if(0x28 in completed_progression_states):
                         return 0x28, "The man in the stocks needs bread and water" #0x0028: "Jon asks for food and water",
                     return 0x1e, "The man in the stocks needs bread and water" #0x001e: "Talk to the mayor after rescuing Leno",
@@ -372,7 +380,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
                         return 0x28, "The man in the stocks needs bread and water" #0x0028: "Jon asks for food and water",
                     return 0x1e, "The man in the stocks needs bread and water" #0x001e: "Talk to the mayor after rescuing Leno",
             elif(ctx.slot_data["quest_item_sanity"] == True):
-                if(item_name_to_id["Well H20"] in received_list):
+                if(item_name_to_id["Well H2O"] in received_list):
                     if(0x28 in completed_progression_states):
                         return 0x28, "The man in the stocks needs bread and water" #0x0028: "Jon asks for food and water",
                     return 0x1e, "The man in the stocks needs bread and water" #0x001e: "Talk to the mayor after rescuing Leno",
@@ -410,7 +418,7 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
         #0x0096: "have Geezer permission to face the Earth Crest Guardian",
         #0x00a0: "Allies open the gate to Hell's Valley",
         if(ctx.slot_data["quest_item_sanity"] == True):
-            if(not standard_location_name_to_id["Well H20 - Grillin Village"] in ctx.checked_locations and not (standard_location_name_to_id["Well H20 - Grillin Village"] + jp_id_offset) in ctx.checked_locations): #grab water from well before it 'dries' up
+            if(not standard_location_name_to_id["Well H2O - Grillin Village"] in ctx.checked_locations and not (standard_location_name_to_id["Well H2O - Grillin Village"] + jp_id_offset) in ctx.checked_locations): #grab water from well before it 'dries' up
                 return 0xa, "Need to draw water from the well before it dries up" #0x000a: "zipline down gondola",
         if(ctx.slot_data["playthrough_method"] == 1 and not (0xc8 in completed_progression_states)):
             if(old_progression_state >= 0xc8):
@@ -623,6 +631,10 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
 
         if(not 0x14 in completed_progression_states and progression_flags[17][10] & 0b10000000 == 0b10000000 and old_progression_state == 0xa): #yet to rescue leno... but might soon
             return 0, "" #0x0014: "Rescue Leno",
+        if(0x14 in completed_progression_states and progression_flags[17][16] & 0b1000 != 0b1000): #rescued leno but yet to see him walk back
+            return 0xa, "" #0x000a: "zipline down gondola",
+        if(not 0x14 in completed_progression_states and progression_flags[36][0] in [0x4e, 0x65]): #rescued leno but yet to see him walk back
+            return 0xa, "" #0x000a: "zipline down gondola",
         #0x0064: "Equip L-Brace",
         if(0x6e in completed_progression_states and not 0x82 in completed_progression_states):
             if(ctx.slot_data["quest_item_sanity"] == True):
@@ -641,6 +653,8 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
                 return 0x460, "" #0x0460: "break your own bincho field",
         if(0x492 in completed_progression_states and old_progression_state < 0x492):
             return 0x492, "" #0x0492: "GiAnt breaks open entrance to Upper Mines",
+        if(0x0294 in completed_progression_states and ctx.slot_data["playthrough_method"] == 2):
+            return 0x03f2, "" #"Finish Steamwood 2", allow using gondola
         if(not 0x492 in completed_progression_states and old_progression_state >= 0x492):
             return 0x1e, "" #0x001e: "Talk to the mayor after rescuing Leno",
         #0x0460: "break your own bincho field",
@@ -648,6 +662,8 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
         #0x0488: "hop on gondola to squish ant",
         #0x0492: "GiAnt breaks open entrance to Upper Mines",
         #0x04b0: "Defeat Queen Ant",
+        if(old_progression_state in [0x460]):
+            return 0x14, ""
     if(loc_id in [0x2013, 0x2055, 0x207a, 0x2097] and ctx.slot_data["playthrough_method"] == 2): #toy shop
         return 0x4b0, "" #0x0514: "Defeat Ben", 0x04b0: "Defeat Queen Ant",
     #0x2013: "Chapter 2 Toy Shop", 
@@ -706,9 +722,10 @@ def calc_progression_state(ctx: "BizHawkClientContext", loc_id: int, old_progres
 def calc_completed_progression_state(ctx: "BizHawkClientContext", progression_flags: List[List[bytes]]) -> Set[int]:
     is_er = len(ctx.slot_data["er_pairings"]) > 0
     val = set()
-    if(progression_flags[17][11] & 0b10 == 0b10): # or progression_flags[17][16] & 0b1000 == 0b1000):
+    if(progression_flags[36][0] == 0x11): #progression_flags[17][11] & 0b10 == 0b10 and # or progression_flags[17][16] & 0b1000 == 0b1000):
         val.add(0x0014)#: "Rescue Leno",
     if(progression_flags[17][11] & 0b11 == 0b11):
+        val.add(0x0014)#: "Rescue Leno",
         val.add(0x001e)#: "Talk to the mayor after rescuing Leno",
     if(progression_flags[17][11] & 0b1000 == 0b1000):
         val.add(0x0028)#: "Jon asks for food and water",

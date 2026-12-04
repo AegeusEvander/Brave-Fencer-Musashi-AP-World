@@ -128,7 +128,7 @@ boss_core_update: Dict[int, List[List[int]]] = {
 }
 
 quest_item_dialog: Dict[int, Dict[int, List[int]]] = {
-    0x1010: {standard_location_name_to_id["Well H20 - Grillin Village"]: [0x1c3110, 0x1c2eb4],
+    0x1010: {standard_location_name_to_id["Well H2O - Grillin Village"]: [0x1c3110, 0x1c2eb4],
     standard_location_name_to_id["Agree to Fix Steamwood - Grillin Village"]: [0x1f066c, 0x1f00d4]},
     #standard_location_name_to_id["Mayor Berry - Grillin Village"]: [0x1f0788, 0x1f0198]},
     0x3022: {standard_location_name_to_id["Jon's Key - Graveyard"]: [0x182d24, 0x182ef8]},
